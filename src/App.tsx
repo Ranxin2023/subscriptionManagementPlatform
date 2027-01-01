@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import "./App.css";
 import { Trash2 } from "lucide-react";
+import Chatbot from "./Chatbot";
 interface Subscription {
   id: string;
   name: string;
@@ -84,8 +85,24 @@ function App() {
 
     return "active";
   };
+  const addSubscriptionFromAI = (data: {
+    name: string;
+    startDate: string;
+    endDate: string;
+  }) => {
+    const newSubscription: Subscription = {
+      id: crypto.randomUUID(),
+      name: data.name,
+      startDate: data.startDate,
+      endDate: data.endDate,
+    };
 
-  return (
+    setSubscriptions((prev) => [
+      ...prev,
+      newSubscription,
+    ]);
+  };
+    return (
     <div className="container">
       <h1>Subscription Management</h1>
 
@@ -200,6 +217,9 @@ function App() {
       >
         + Add
       </button>
+      <Chatbot
+        onAddSubscription={addSubscriptionFromAI}
+      />
     </div>
   );
 }
