@@ -5,6 +5,7 @@ import Chatbot from "./Chatbot";
 interface Subscription {
   id: string;
   name: string;
+  price: string;
   startDate: string;
   endDate: string;
 }
@@ -12,9 +13,18 @@ interface Subscription {
 function App() {
   const [subscriptions, setSubscriptions] =
   useState<Subscription[]>(() => {
-    const saved = localStorage.getItem("subscriptions");
+    try {
+      const saved = localStorage.getItem("subscriptions");
 
-    return saved ? JSON.parse(saved) : [];
+      return saved
+        ? (JSON.parse(saved) as Subscription[]).map((item) => ({
+            ...item,
+            price: item.price ?? "",
+          }))
+        : [];
+    } catch {
+      return [];
+    }
   });
 
   // Save data whenever subscriptions change
@@ -29,7 +39,8 @@ function App() {
   const addSubscription = () => {
     const newSubscription: Subscription = {
       id: crypto.randomUUID(),
-      name: "",
+      name: "", 
+      price: "",
       startDate: "",
       endDate: "",
     };
@@ -40,7 +51,7 @@ function App() {
   // Update subscription information
   const updateSubscription = (
     id: string,
-    field: "name" | "startDate" | "endDate",
+    field: "name" | "price" | "startDate" | "endDate",
     value: string
   ) => {
     setSubscriptions((prev) =>
@@ -65,7 +76,7 @@ function App() {
     );
 
     const endUTC = Date.parse(endDate);
-
+    if (!Number.isFinite(endUTC)) return null;
     return Math.round(
       (endUTC - todayUTC) / (1000 * 60 * 60 * 24)
     );
@@ -87,12 +98,23 @@ function App() {
   };
   const addSubscriptionFromAI = (data: {
     name: string;
+    price?: string;
     startDate: string;
     endDate: string;
   }) => {
+    if (!data.name?.trim()) return;
+
+    if (
+      data.startDate &&
+      data.endDate &&
+      data.endDate < data.startDate
+    ) {
+      return;
+    }
     const newSubscription: Subscription = {
       id: crypto.randomUUID(),
       name: data.name,
+      price: data.price ?? "",
       startDate: data.startDate,
       endDate: data.endDate,
     };
@@ -112,7 +134,9 @@ function App() {
             <th className="name-header">
               Subscription Name
             </th>
-
+          <th className="name-header">
+              Subscription Price
+            </th>
             <th className="start-header">
               Subscription Start Date
             </th>
@@ -155,7 +179,23 @@ function App() {
 
                 <td>
                   <input
+                    type="text"
+                    placeholder="Subscription price"
+                    value={subscription.price}
+                    onChange={(e) =>
+                      updateSubscription(
+                        subscription.id,
+                        "price",
+                        e.target.value
+                      )
+                    }
+                  />
+                </td>
+
+                <td>
+                  <input
                     type="date"
+                    min={subscription.endDate || undefined}
                     value={subscription.startDate}
                     onChange={(e) =>
                       updateSubscription(
@@ -166,7 +206,6 @@ function App() {
                     }
                   />
                 </td>
-
                 <td>
                   <input
                     type="date"
@@ -181,7 +220,6 @@ function App() {
                     }
                   />
                 </td>
-
                 <td className={getStatus(days)}>
                   {subscription.startDate &&
                   subscription.endDate &&
