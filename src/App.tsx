@@ -134,7 +134,7 @@ function App() {
             <th className="name-header">
               Subscription Name
             </th>
-          <th className="name-header">
+          <th className="price-header">
               Subscription Price
             </th>
             <th className="start-header">
